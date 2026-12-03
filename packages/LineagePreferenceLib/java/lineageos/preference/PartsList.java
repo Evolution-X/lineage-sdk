@@ -79,9 +79,21 @@ public class PartsList {
                 if (r == null) {
                     return;
                 }
+                // Resolve catalog strings with the caller's configuration so that the
+                // entries follow the language of the settings UI instead of the
+                // configuration LineageParts happens to be running with.
+                Resources strings = r;
+                try {
+                    Context partsContext = mContext.createPackageContext(
+                            LINEAGEPARTS_PACKAGE, 0);
+                    strings = partsContext.createConfigurationContext(
+                            mContext.getResources().getConfiguration()).getResources();
+                } catch (PackageManager.NameNotFoundException ignored) {
+                    // fall back to the package resources
+                }
                 int resId = r.getIdentifier("parts_catalog", "xml", LINEAGEPARTS_PACKAGE);
                 if (resId > 0) {
-                    loadPartsFromResourceLocked(r, resId, mParts);
+                    loadPartsFromResourceLocked(r, strings, resId, mParts);
                 }
             } catch (PackageManager.NameNotFoundException e) {
                 // no lineageparts installed
@@ -112,7 +124,7 @@ public class PartsList {
         }
     }
 
-    private void loadPartsFromResourceLocked(Resources res, int resid,
+    private void loadPartsFromResourceLocked(Resources res, Resources strings, int resid,
                                              Map<String, PartInfo> target) {
         XmlResourceParser parser = null;
 
@@ -148,7 +160,7 @@ public class PartsList {
                     TypedValue tv = sa.peekValue(Preference_key);
                     if (tv != null && tv.type == TypedValue.TYPE_STRING) {
                         if (tv.resourceId != 0) {
-                            key = res.getString(tv.resourceId);
+                            key = strings.getString(tv.resourceId);
                         } else {
                             key = String.valueOf(tv.string);
                         }
@@ -162,7 +174,7 @@ public class PartsList {
                     tv = sa.peekValue(Preference_title);
                     if (tv != null && tv.type == TypedValue.TYPE_STRING) {
                         if (tv.resourceId != 0) {
-                            info.setTitle(res.getString(tv.resourceId));
+                            info.setTitle(strings.getString(tv.resourceId));
                         } else {
                             info.setTitle(String.valueOf(tv.string));
                         }
@@ -171,7 +183,7 @@ public class PartsList {
                     tv = sa.peekValue(Preference_summary);
                     if (tv != null && tv.type == TypedValue.TYPE_STRING) {
                         if (tv.resourceId != 0) {
-                            info.setSummary(res.getString(tv.resourceId));
+                            info.setSummary(strings.getString(tv.resourceId));
                         } else {
                             info.setSummary(String.valueOf(tv.string));
                         }
