@@ -32,6 +32,9 @@ public class LiveDisplayConfig implements Parcelable {
     private static final Range<Integer> EMPTY_INT_RANGE = Range.create(0, 0);
     private static final Range<Float> EMPTY_FLOAT_RANGE = Range.create(0.0f, 0.0f);
 
+    /** hue, saturation, intensity, contrast, saturation threshold: lower/upper each. */
+    private static final int PA_RANGES_LENGTH = 10;
+
     private final BitSet mCapabilities;
     private final BitSet mAllModes = new BitSet();
 
@@ -102,8 +105,6 @@ public class LiveDisplayConfig implements Parcelable {
     }
 
     private LiveDisplayConfig(Parcel parcel) {
-        float[] paRanges = new float[10];
-
         mCapabilities = BitSet.valueOf(new long[] { parcel.readLong() });
         mAllModes.set(MODE_FIRST, MODE_LAST + 1);
         mDefaultMode = parcel.readInt();
@@ -115,7 +116,14 @@ public class LiveDisplayConfig implements Parcelable {
         mDefaultColorEnhancement = parcel.readInt() == 1;
         mColorTemperatureRange = safeIntRange(parcel.readInt(), parcel.readInt());
         mColorBalanceRange = safeIntRange(parcel.readInt(), parcel.readInt());
-        parcel.readFloatArray(paRanges);
+        // readFloatArray() throws on any length mismatch and takes the reader down.
+        // Read whatever was written and zero-fill so a skewed parcel degrades instead.
+        final float[] paRanges = new float[PA_RANGES_LENGTH];
+        final float[] written = parcel.createFloatArray();
+        if (written != null) {
+            System.arraycopy(written, 0, paRanges, 0,
+                    Math.min(written.length, PA_RANGES_LENGTH));
+        }
         mHueRange = safeFloatRange(paRanges[0], paRanges[1]);
         mSaturationRange = safeFloatRange(paRanges[2], paRanges[3]);
         mIntensityRange = safeFloatRange(paRanges[4], paRanges[5]);

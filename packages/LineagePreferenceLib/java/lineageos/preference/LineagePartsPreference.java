@@ -5,8 +5,10 @@
 package lineageos.preference;
 
 import android.content.Context;
+import android.os.BadParcelableException;
 import android.os.Bundle;
 import android.util.AttributeSet;
+import android.util.Log;
 
 /**
  * A link to a remote preference screen which can be used with a minimum amount
@@ -44,7 +46,15 @@ public class LineagePartsPreference extends RemotePreference {
     @Override
     public void onRemoteUpdated(Bundle bundle) {
         if (bundle.containsKey(PartsList.EXTRA_PART)) {
-            PartInfo update = bundle.getParcelable(PartsList.EXTRA_PART);
+            final PartInfo update;
+            try {
+                update = bundle.getParcelable(PartsList.EXTRA_PART, PartInfo.class);
+            } catch (BadParcelableException e) {
+                // Sender and receiver disagree on the PartInfo layout. Don't
+                // take down the host (Settings) over a summary refresh.
+                Log.e(TAG, "Failed to unparcel part " + getKey(), e);
+                return;
+            }
             if (update != null) {
                 mPart.updateFrom(update);
                 updatePreference();
