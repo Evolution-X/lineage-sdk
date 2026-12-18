@@ -15,6 +15,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Handler;
 
 import org.lineageos.platform.internal.R;
 
@@ -35,7 +36,8 @@ public class ChargingControlNotification {
     private boolean mIsDoneNotification = false;
     private boolean mIsNotificationPosted = false;
 
-    ChargingControlNotification(Context context, ChargingControlController controller) {
+    ChargingControlNotification(Context context, ChargingControlController controller,
+            Handler handler) {
         mContext = context;
         mChargingControlController = controller;
 
@@ -45,7 +47,7 @@ public class ChargingControlNotification {
         // Register notification monitor
         IntentFilter notificationFilter = new IntentFilter(ACTION_CHARGING_CONTROL_CANCEL_ONCE);
         mContext.registerReceiver(new LineageHealthNotificationBroadcastReceiver(),
-                notificationFilter, Context.RECEIVER_EXPORTED);
+                notificationFilter, null, handler, Context.RECEIVER_EXPORTED);
     }
 
     public void post(int limit, boolean done) {
